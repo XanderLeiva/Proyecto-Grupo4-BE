@@ -17,6 +17,7 @@ builder.Services.AddSingleton<FirebaseService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CentroSaludService>();
 builder.Services.AddScoped<HorariosSaludService>();
+builder.Services.AddScoped<CitaServices>();
 
 // Validar el token JWT
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

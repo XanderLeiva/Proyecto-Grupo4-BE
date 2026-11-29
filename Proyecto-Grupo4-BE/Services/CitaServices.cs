@@ -3,7 +3,6 @@ using Proyecto_Grupo4_BE.DTOs;
 using Proyecto_Grupo4_BE.Models;
 using Proyecto_Grupo4_BE.Services;
 
-namespace Proyecto_Grupo4_BE.Services;
 
 namespace Proyecto_Grupo4_BE.Services;
 
