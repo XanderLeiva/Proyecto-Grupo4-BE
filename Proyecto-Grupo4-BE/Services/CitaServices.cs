@@ -5,6 +5,8 @@ using Proyecto_Grupo4_BE.Services;
 
 namespace Proyecto_Grupo4_BE.Services;
 
+namespace Proyecto_Grupo4_BE.Services;
+
 public class CitaServices
 {
      private readonly FirebaseService _firebaseService;
