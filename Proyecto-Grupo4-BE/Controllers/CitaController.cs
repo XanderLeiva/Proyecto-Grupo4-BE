@@ -22,7 +22,7 @@ public class CitaController : ControllerBase
     
     //el paciente solicita una cita 
     [HttpPost]
-    [Authorize(Roles = "Paciente")]
+    [Authorize(Roles = "paciente")]
     public async Task<IActionResult> Solicitar([FromBody] CitaDto dto)
     {
         try
