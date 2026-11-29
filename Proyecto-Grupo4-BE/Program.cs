@@ -1,17 +1,33 @@
+using Proyecto_Grupo4_BE.Services;
+using Scalar.AspNetCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
+// Registrar controladores
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+
+// Configurar OpenAPI
 builder.Services.AddOpenApi();
+
+// Registrar Firebase
+builder.Services.AddSingleton<FirebaseService>();
+
+// Registrar Services
+builder.Services.AddScoped<CentroSaludService>();
+builder.Services.AddScoped<HorariosSaludService>();
+
+// Configurar autorización
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Configurar HTTP
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    // Habilitar Scalar
+    app.MapScalarApiReference();
 }
 
 app.UseAuthorization();
