@@ -61,6 +61,7 @@ public class CitaServices
             .GetSnapshotAsync();
         
         if(snapshot.Count == 0)
+          throw new Exception("La cita no existe");
           throw new Exception("La cita no exsiste");
         
         return MapearCita(snapshot.Documents[0]);
@@ -84,6 +85,18 @@ public class CitaServices
     {
         var data = cupo.ToDictionary();
         return int.Parse(data[campo].ToString()!);
+    }
+
+    // validacion de fecha para crear cita 
+    private static void ValidarFecha(string fecha)
+    {
+        if (string.IsNullOrEmpty(fecha))
+            throw new Exception("Fecha es obligatoria");
+
+        var hoy = DateTime.UtcNow.ToString("yy-MM-dd");
+
+        if (string.Compare(fecha, hoy, StringComparison.Ordinal) < 0)
+            throw new Exception("La fecha no puede ser anterior a hoy");
     }
 
     private async Task ActualizarOcupados(DocumentSnapshot cupo, int nuevoValor)
@@ -112,6 +125,10 @@ public class CitaServices
     //el paciente solicita una cita
     public async Task<Cita> Solicitar(CitaDto dto, string idPaciente)
     {
+        //validar que se hayan llenado todos los campos de datos
+        if (string.IsNullOrEmpty(dto.IdCentro) || string.IsNullOrEmpty(dto.Servicio))
+            throw new Exception("El centro y el Servicio son obligatorios");
+        
         //buscar el cupo en la fecha solicitada
         var cupo = await BuscarCupo(dto.IdCentro, dto.Servicio, dto.Fecha);
 
@@ -184,6 +201,9 @@ public class CitaServices
     //para que el personal vea las citas agendadas del dia 
     public async Task<List<Cita>> ObtenerAgenda(string idCentro, string fecha)
     {
+        if (string.IsNullOrEmpty(fecha))
+            throw new Exception("La fecha es obligatoria");
+        
         var snapshot = await _firebaseService.GetCollection("cita")
             .WhereEqualTo("IdCentro", idCentro)
             .WhereEqualTo("FechaCita", fecha)
@@ -254,6 +274,8 @@ public class CitaServices
 
         if (string.IsNullOrEmpty(dto.Justificacion))
             throw new Exception("Justificacion obligatoria");
+        
+        ValidarFecha(dto.NuevaFecha);
 
         if (cita.FechaCita == dto.NuevaFecha)
             throw new Exception("La nueva fecha no puede ser igual a la actual");
