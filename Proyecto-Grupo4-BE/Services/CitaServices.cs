@@ -1,5 +1,8 @@
 ﻿using Google.Cloud.Firestore;
 using Proyecto_Grupo4_BE.DTOs;
+using Proyecto_Grupo4_BE.Models;
+using Proyecto_Grupo4_BE.Services;
+
 
 namespace Proyecto_Grupo4_BE.Services;
 
@@ -59,6 +62,7 @@ public class CitaServices
         
         if(snapshot.Count == 0)
           throw new Exception("La cita no existe");
+          throw new Exception("La cita no exsiste");
         
         return MapearCita(snapshot.Documents[0]);
     }
@@ -266,7 +270,7 @@ public class CitaServices
             throw new Exception("Esta cita no pertenece a su centro");
 
         if (cita.EstadoCita != EstadosCita.Programada)
-            throw new Exception("Solo puede repogramar citas ya programadas");
+            throw new Exception("Solo puede reprogramar citas ya programadas");
 
         if (string.IsNullOrEmpty(dto.Justificacion))
             throw new Exception("Justificacion obligatoria");
