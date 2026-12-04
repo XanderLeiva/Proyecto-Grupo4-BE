@@ -23,7 +23,7 @@ public class CitaController : ControllerBase
     
     //el paciente solicita una cita 
     [HttpPost]
-    [Authorize(Roles = "paciente")]
+    [Authorize(Roles = RolesSistema.Paciente)]
     public async Task<IActionResult> Solicitar([FromBody] CitaDto dto)
     {
         try
@@ -44,7 +44,7 @@ public class CitaController : ControllerBase
     
     //para que el paciente vea sus citas
     [HttpGet("Mis-Citas")]
-    [Authorize(Roles = "paciente")]
+    [Authorize(Roles = RolesSistema.Paciente)]
     public async Task<IActionResult> GetMisCitas()
     {
         try
@@ -67,7 +67,7 @@ public class CitaController : ControllerBase
     
     //para que el personal vea sus citas del dia 
     [HttpGet("Agenda")]
-    [Authorize(Roles = "Personal")]
+    [Authorize(Roles = RolesSistema.PersonalSalud)]
     public async Task<IActionResult> GetAgenda([FromQuery] string fecha)
     {
         try
@@ -90,7 +90,7 @@ public class CitaController : ControllerBase
     
     //cancelar una cita
     [HttpPut("{id}/cancelar")]
-    [Authorize(Roles = "paciente,Personal")]
+    [Authorize(Roles = $"{RolesSistema.Paciente},{RolesSistema.PersonalSalud}")]
     public async Task<IActionResult> Cancelar(string id, [FromBody] CancelarCitaDto dto)
     {
         try
@@ -115,7 +115,7 @@ public class CitaController : ControllerBase
     
     //solo el personal puede reprogramar citas
     [HttpPut("{id}/reprogramar")]
-    [Authorize(Roles = "Personal")]
+    [Authorize(Roles = RolesSistema.PersonalSalud)]
     public async Task<IActionResult> Reprogramar(string id, [FromBody] ReprogramarCitaDto dto)
     {
         try
@@ -139,7 +139,7 @@ public class CitaController : ControllerBase
     
     //el personal puede marcar citas como atendidas
     [HttpPut("{id}/atendida")]
-    [Authorize(Roles = "Personal")]
+    [Authorize(Roles = RolesSistema.PersonalSalud)]
     public async Task<IActionResult> MarcarAtendida(string id)
     {
         try
@@ -163,7 +163,7 @@ public class CitaController : ControllerBase
     
     //el personal puede marcar la inasistencia de un paciente a una cita
     [HttpPut("{id}/inasistencia")]
-    [Authorize(Roles = "Personal")]
+    [Authorize(Roles = RolesSistema.PersonalSalud)]
     public async Task<IActionResult> MarcarInasistencia(string id)
     {
         try
