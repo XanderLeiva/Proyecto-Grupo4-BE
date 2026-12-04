@@ -118,6 +118,23 @@ public class CitaServices
             await ActualizarOcupados(cupo, ocupados - 1);
     }
     
+    //el metodo busca cupos disponibles en los proximos 7 dias
+    private async Task<List<string>> BuscarFechasCercanas(string idCentro, string servicio, string fecha)
+    {
+        var fechas = new List<string>();
+        var inicio = DateTime.Parse(fecha);
+
+        for (int i = 1; i <= 7; i++)
+        {
+            var fechaCercana = inicio.AddDays(i).ToString("yy-MM-dd");
+            var cupo = await BuscarCupo(idCentro, servicio, fechaCercana);
+            
+            if (cupo != null && LeerNumero(cupo, "Ocupados") < LeerNumero(cupo, "Total"))
+                fechas.Add(fechaCercana);
+        }
+        return fechas;
+    }
+    
     //el paciente solicita una cita
     public async Task<Cita> Solicitar(CitaDto dto, string idPaciente)
     {
@@ -135,8 +152,16 @@ public class CitaServices
         var total = LeerNumero(cupo, "Total");
         var ocupados = LeerNumero(cupo, "Ocupados");
 
+        //si el cupo esta agotado revisar si hay cupos cercanos disponibles si los hay los muestra
         if (ocupados >= total)
-            throw new Exception("Ya se agotaron los cupos de ese dia");
+        {
+            var cercanas = await BuscarFechasCercanas(dto.IdCentro, dto.Servicio, dto.Fecha);
+            
+            if (cercanas.Count == 0)
+                throw new Exception("Ya se agotaron los cupos de ese dia y no hay disponibles en los proximos 7 dias");
+            
+            throw new Exception("Ya se agotaron los cupos de ese dia. Fechas cercanas con cupo: " + string.Join(", ", cercanas));
+        }
         
         //validar que el usuario no tenga citas duplicadas
         var activas = await _firebaseService.GetCollection("cita")
