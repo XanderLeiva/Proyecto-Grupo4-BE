@@ -1,3 +1,6 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Proyecto_Grupo4_BE.Services;
 using Scalar.AspNetCore;
 
@@ -9,15 +12,42 @@ builder.Services.AddControllers();
 // Configurar OpenAPI
 builder.Services.AddOpenApi();
 
-// Registrar Firebase
+// Registrar Firebase y servicios
 builder.Services.AddSingleton<FirebaseService>();
-
-// Registrar Services
+builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CentroSaludService>();
 builder.Services.AddScoped<HorariosSaludService>();
+builder.Services.AddScoped<CitaServices>();
+
+// Validar el token JWT
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKeys = [new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))]
+        };
+    });
 
 // Configurar autorización
 builder.Services.AddAuthorization();
+
+// CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowOrigin", policy =>
+    {
+        policy.AllowAnyOrigin()
+            .AllowAnyMethod()
+            .AllowAnyHeader();
+    });
+});
 
 var app = builder.Build();
 
@@ -27,11 +57,15 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 
     // Habilitar Scalar
-    app.MapScalarApiReference();
+    app.MapScalarApiReference(options =>
+    {
+        options.WithTitle("Proyecto-Grupo4_BE");
+    });
 }
 
+app.UseCors("AllowOrigin");
+app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
