@@ -23,7 +23,7 @@ public class CitaController : ControllerBase
     
     //el paciente solicita una cita 
     [HttpPost]
-    [Authorize(Roles = "Paciente")]
+    [Authorize(Roles = "paciente")]
     public async Task<IActionResult> Solicitar([FromBody] CitaDto dto)
     {
         try
@@ -44,7 +44,7 @@ public class CitaController : ControllerBase
     
     //para que el paciente vea sus citas
     [HttpGet("Mis-Citas")]
-    [Authorize(Roles = "Paciente")]
+    [Authorize(Roles = "paciente")]
     public async Task<IActionResult> GetMisCitas()
     {
         try
@@ -90,7 +90,7 @@ public class CitaController : ControllerBase
     
     //cancelar una cita
     [HttpPut("{id}/cancelar")]
-    [Authorize(Roles = "Paciente,Personal")]
+    [Authorize(Roles = "paciente,Personal")]
     public async Task<IActionResult> Cancelar(string id, [FromBody] CancelarCitaDto dto)
     {
         try
