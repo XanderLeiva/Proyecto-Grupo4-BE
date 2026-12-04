@@ -62,7 +62,6 @@ public class CitaServices
         
         if(snapshot.Count == 0)
           throw new Exception("La cita no existe");
-          throw new Exception("La cita no exsiste");
         
         return MapearCita(snapshot.Documents[0]);
     }
