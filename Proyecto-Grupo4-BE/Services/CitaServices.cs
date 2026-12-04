@@ -92,7 +92,7 @@ public class CitaServices
         if (string.IsNullOrEmpty(fecha))
             throw new Exception("Fecha es obligatoria");
 
-        var hoy = DateTime.UtcNow.ToString("yy-MM-dd");
+        var hoy = DateTime.UtcNow.AddHours(-6).ToString("yy-MM-dd");
 
         if (string.Compare(fecha, hoy, StringComparison.Ordinal) < 0)
             throw new Exception("La fecha no puede ser anterior a hoy");
@@ -144,6 +144,8 @@ public class CitaServices
         //validar que se hayan llenado todos los campos de datos
         if (string.IsNullOrEmpty(dto.IdCentro) || string.IsNullOrEmpty(dto.Servicio))
             throw new Exception("El centro y el Servicio son obligatorios");
+        
+        ValidarFecha(dto.Fecha);
         
         //buscar el cupo en la fecha solicitada
         var cupo = await BuscarCupo(dto.IdCentro, dto.Servicio, dto.Fecha);
@@ -248,7 +250,7 @@ public class CitaServices
     {
         var cita = await ObtenerPorId(idCita);
 
-        if (rol == "Personal")
+        if (rol == RolesSistema.PersonalSalud)
         {
             if (cita.IdCentro != idCentro)
                 throw new Exception("Esta cita no pertenece a este centro");
