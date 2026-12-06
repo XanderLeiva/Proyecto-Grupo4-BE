@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Proyecto_Grupo4_BE.DTOs;
 using Proyecto_Grupo4_BE.Services;
-
+using Proyecto_Grupo4_BE.Models;
 namespace Proyecto_Grupo4_BE.Controllers;
 
 [ApiController]
@@ -43,7 +43,7 @@ public class CitaController : ControllerBase
     
     //para que el paciente vea sus citas
     [HttpGet("Mis-Citas")]
-    [Authorize(Roles = "Paciente")]
+    [Authorize(Roles = "paciente")]
     public async Task<IActionResult> GetMisCitas()
     {
         try
@@ -66,7 +66,7 @@ public class CitaController : ControllerBase
     
     //para que el personal vea sus citas del dia 
     [HttpGet("Agenda")]
-    [Authorize(Roles = "Personal")]
+    [Authorize(Roles = "personal de salud")]
     public async Task<IActionResult> GetAgenda([FromQuery] string fecha)
     {
         try
@@ -89,7 +89,7 @@ public class CitaController : ControllerBase
     
     //cancelar una cita
     [HttpPut("{id}/cancelar")]
-    [Authorize(Roles = "Paciente,Personal")]
+    [Authorize(Roles = "paciente,personal de salud")]
     public async Task<IActionResult> Cancelar(string id, [FromBody] CancelarCitaDto dto)
     {
         try
@@ -114,7 +114,7 @@ public class CitaController : ControllerBase
     
     //solo el personal puede reprogramar citas
     [HttpPut("{id}/reprogramar")]
-    [Authorize(Roles = "Personal")]
+    [Authorize(Roles = "personal de salud")]
     public async Task<IActionResult> Reprogramar(string id, [FromBody] ReprogramarCitaDto dto)
     {
         try
@@ -138,7 +138,7 @@ public class CitaController : ControllerBase
     
     //el personal puede marcar citas como atendidas
     [HttpPut("{id}/atendida")]
-    [Authorize(Roles = "Personal")]
+    [Authorize(Roles = "personal de salud")]
     public async Task<IActionResult> MarcarAtendida(string id)
     {
         try
@@ -162,7 +162,7 @@ public class CitaController : ControllerBase
     
     //el personal puede marcar la inasistencia de un paciente a una cita
     [HttpPut("{id}/inasistencia")]
-    [Authorize(Roles = "Personal")]
+    [Authorize(Roles = "personl de salud")]
     public async Task<IActionResult> MarcarInasistencia(string id)
     {
         try
