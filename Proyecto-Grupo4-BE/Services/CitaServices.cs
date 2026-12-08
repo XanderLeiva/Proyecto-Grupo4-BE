@@ -92,7 +92,7 @@ public class CitaServices
         if (string.IsNullOrEmpty(fecha))
             throw new Exception("Fecha es obligatoria");
 
-        var hoy = DateTime.UtcNow.AddHours(-6).ToString("yy-MM-dd");
+        var hoy = DateTime.UtcNow.AddHours(-6).ToString("yyyy-MM-dd");
 
         if (string.Compare(fecha, hoy, StringComparison.Ordinal) < 0)
             throw new Exception("La fecha no puede ser anterior a hoy");
@@ -129,7 +129,7 @@ public class CitaServices
 
         for (int i = 1; i <= 7; i++)
         {
-            var fechaCercana = inicio.AddDays(i).ToString("yy-MM-dd");
+            var fechaCercana = inicio.AddDays(i).ToString("yyyy-MM-dd");
             var cupo = await BuscarCupo(idCentro, servicio, fechaCercana);
             
             if (cupo != null && LeerNumero(cupo, "Ocupados") < LeerNumero(cupo, "Total"))
