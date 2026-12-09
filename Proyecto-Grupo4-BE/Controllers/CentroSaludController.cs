@@ -1,14 +1,14 @@
-﻿using Microsoft.AspNetCore.Http.HttpResults;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Proyecto_Grupo4_BE.DTOs;
+using Proyecto_Grupo4_BE.Models;
 using Proyecto_Grupo4_BE.Services;
 
 namespace Proyecto_Grupo4_BE.Controllers;
 
-
 [ApiController]
 [Route("api/[controller]")]
-public class CentroSaludController :  ControllerBase
+public class CentroSaludController : ControllerBase
 {
     private readonly CentroSaludService _centroSaludService;
 
@@ -17,8 +17,8 @@ public class CentroSaludController :  ControllerBase
         _centroSaludService = centroSaludService;
     }
 
-    
     [HttpPost]
+    [Authorize(Roles = RolesSistema.Administrador)]
     public async Task<IActionResult> CrearCentroSalud(
         [FromBody] CentroSaludDto.CrearCentroSalud datos)
     {
@@ -31,8 +31,8 @@ public class CentroSaludController :  ControllerBase
         );
     }
 
-    
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> ObtenerCentrosSalud()
     {
         var centros = await _centroSaludService.ObtenerCentrosSalud();
@@ -40,8 +40,8 @@ public class CentroSaludController :  ControllerBase
         return Ok(centros);
     }
 
-    
     [HttpGet("{id}")]
+    [AllowAnonymous]
     public async Task<IActionResult> ObtenerCentroSaludPorId(string id)
     {
         var centro = await _centroSaludService.ObtenerCentroSaludPorId(id);
@@ -52,8 +52,8 @@ public class CentroSaludController :  ControllerBase
         return Ok(centro);
     }
 
-    
     [HttpPut("{id}")]
+    [Authorize(Roles = RolesSistema.Administrador)]
     public async Task<IActionResult> ActualizarCentroSalud(
         string id,
         [FromBody] CentroSaludDto.ActualizarCentroSalud datos)
@@ -66,8 +66,8 @@ public class CentroSaludController :  ControllerBase
         return Ok(new { mensaje = "Centro de salud actualizado correctamente." });
     }
 
-    
     [HttpPatch("{id}/desactivar")]
+    [Authorize(Roles = RolesSistema.Administrador)]
     public async Task<IActionResult> DesactivarCentroSalud(string id)
     {
         var desactivado = await _centroSaludService.DesactivarCentroSalud(id);
@@ -78,8 +78,8 @@ public class CentroSaludController :  ControllerBase
         return Ok(new { mensaje = "Centro de salud desactivado correctamente." });
     }
 
-    
     [HttpPatch("{id}/reactivar")]
+    [Authorize(Roles = RolesSistema.Administrador)]
     public async Task<IActionResult> ReactivarCentroSalud(string id)
     {
         var reactivado = await _centroSaludService.ReactivarCentroSalud(id);
@@ -90,8 +90,8 @@ public class CentroSaludController :  ControllerBase
         return Ok(new { mensaje = "Centro de salud reactivado correctamente." });
     }
 
-    
     [HttpDelete("{id}")]
+    [Authorize(Roles = RolesSistema.Administrador)]
     public async Task<IActionResult> EliminarCentroSalud(string id)
     {
         try

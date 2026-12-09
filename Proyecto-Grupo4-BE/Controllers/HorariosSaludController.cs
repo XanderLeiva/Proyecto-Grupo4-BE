@@ -1,9 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Proyecto_Grupo4_BE.DTOs;
+using Proyecto_Grupo4_BE.Models;
 using Proyecto_Grupo4_BE.Services;
 
 namespace Proyecto_Grupo4_BE.Controllers;
-
 
 [ApiController]
 [Route("api/[controller]")]
@@ -17,6 +18,7 @@ public class HorariosSaludController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = $"{RolesSistema.Administrador},{RolesSistema.PersonalSalud}")]
     public async Task<IActionResult> CrearHorario(
         [FromBody] HorariosSaludDto datos)
     {
@@ -41,6 +43,7 @@ public class HorariosSaludController : ControllerBase
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> ObtenerHorarios()
     {
         var horarios = await _horariosSaludService.ObtenerHorarios();
@@ -49,6 +52,7 @@ public class HorariosSaludController : ControllerBase
     }
 
     [HttpGet("centro/{centroSaludId}")]
+    [AllowAnonymous]
     public async Task<IActionResult> ObtenerHorariosPorCentro(string centroSaludId)
     {
         var horarios = await _horariosSaludService.ObtenerHorariosPorCentro(centroSaludId);
@@ -57,6 +61,7 @@ public class HorariosSaludController : ControllerBase
     }
 
     [HttpGet("servicio/{servicioSaludId}")]
+    [AllowAnonymous]
     public async Task<IActionResult> ObtenerHorariosPorServicio(string servicioSaludId)
     {
         var horarios = await _horariosSaludService.ObtenerHorariosPorServicio(servicioSaludId);
@@ -65,6 +70,7 @@ public class HorariosSaludController : ControllerBase
     }
 
     [HttpPut("{id}")]
+    [Authorize(Roles = $"{RolesSistema.Administrador},{RolesSistema.PersonalSalud}")]
     public async Task<IActionResult> ActualizarHorario(
         string id,
         [FromBody] HorariosSaludDto datos)
@@ -89,6 +95,7 @@ public class HorariosSaludController : ControllerBase
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = $"{RolesSistema.Administrador},{RolesSistema.PersonalSalud}")]
     public async Task<IActionResult> EliminarHorario(string id)
     {
         var eliminado = await _horariosSaludService.EliminarHorario(id);
