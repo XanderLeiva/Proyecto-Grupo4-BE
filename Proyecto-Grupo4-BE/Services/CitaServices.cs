@@ -62,7 +62,6 @@ public class CitaServices
         
         if(snapshot.Count == 0)
           throw new Exception("La cita no existe");
-          throw new Exception("La cita no exsiste");
         
         return MapearCita(snapshot.Documents[0]);
     }
@@ -93,7 +92,7 @@ public class CitaServices
         if (string.IsNullOrEmpty(fecha))
             throw new Exception("Fecha es obligatoria");
 
-        var hoy = DateTime.UtcNow.ToString("yy-MM-dd");
+        var hoy = DateTime.UtcNow.AddHours(-6).ToString("yyyy-MM-dd");
 
         if (string.Compare(fecha, hoy, StringComparison.Ordinal) < 0)
             throw new Exception("La fecha no puede ser anterior a hoy");
@@ -122,12 +121,31 @@ public class CitaServices
             await ActualizarOcupados(cupo, ocupados - 1);
     }
     
+    //el metodo busca cupos disponibles en los proximos 7 dias
+    private async Task<List<string>> BuscarFechasCercanas(string idCentro, string servicio, string fecha)
+    {
+        var fechas = new List<string>();
+        var inicio = DateTime.Parse(fecha);
+
+        for (int i = 1; i <= 7; i++)
+        {
+            var fechaCercana = inicio.AddDays(i).ToString("yyyy-MM-dd");
+            var cupo = await BuscarCupo(idCentro, servicio, fechaCercana);
+            
+            if (cupo != null && LeerNumero(cupo, "Ocupados") < LeerNumero(cupo, "Total"))
+                fechas.Add(fechaCercana);
+        }
+        return fechas;
+    }
+    
     //el paciente solicita una cita
     public async Task<Cita> Solicitar(CitaDto dto, string idPaciente)
     {
         //validar que se hayan llenado todos los campos de datos
         if (string.IsNullOrEmpty(dto.IdCentro) || string.IsNullOrEmpty(dto.Servicio))
             throw new Exception("El centro y el Servicio son obligatorios");
+        
+        ValidarFecha(dto.Fecha);
         
         //buscar el cupo en la fecha solicitada
         var cupo = await BuscarCupo(dto.IdCentro, dto.Servicio, dto.Fecha);
@@ -139,8 +157,16 @@ public class CitaServices
         var total = LeerNumero(cupo, "Total");
         var ocupados = LeerNumero(cupo, "Ocupados");
 
+        //si el cupo esta agotado revisar si hay cupos cercanos disponibles si los hay los muestra
         if (ocupados >= total)
-            throw new Exception("Ya se agotaron los cupos de ese dia");
+        {
+            var cercanas = await BuscarFechasCercanas(dto.IdCentro, dto.Servicio, dto.Fecha);
+            
+            if (cercanas.Count == 0)
+                throw new Exception("Ya se agotaron los cupos de ese dia y no hay disponibles en los proximos 7 dias");
+            
+            throw new Exception("Ya se agotaron los cupos de ese dia. Fechas cercanas con cupo: " + string.Join(", ", cercanas));
+        }
         
         //validar que el usuario no tenga citas duplicadas
         var activas = await _firebaseService.GetCollection("cita")
@@ -224,7 +250,7 @@ public class CitaServices
     {
         var cita = await ObtenerPorId(idCita);
 
-        if (rol == "Personal")
+        if (rol == RolesSistema.PersonalSalud)
         {
             if (cita.IdCentro != idCentro)
                 throw new Exception("Esta cita no pertenece a este centro");
