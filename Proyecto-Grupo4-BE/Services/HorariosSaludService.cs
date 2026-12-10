@@ -13,7 +13,7 @@ public class HorariosSaludService
     {
         _horarios = firebaseService.GetCollection("HorariosSalud");
         _centros = firebaseService.GetCollection("CentrosSalud");
-        _servicios = firebaseService.GetCollection("ServiciosMSalud");
+        _servicios = firebaseService.GetCollection("ServiciosSalud");
     }
 
     // Validar formato y orden de las horas
@@ -51,8 +51,9 @@ public class HorariosSaludService
             throw new InvalidOperationException("El centro de salud no existe.");
 
         var centroDatos = centroDoc.ToDictionary();
+        var centroActivo = centroDatos.TryGetValue("EstaActivo", out var cActivo) && Convert.ToBoolean(cActivo);
 
-        if (!Convert.ToBoolean(centroDatos["EstaActivo"]))
+        if (!centroActivo)
             throw new InvalidOperationException("El centro de salud está inactivo.");
 
         var servicioDoc = await _servicios.Document(servicioSaludId).GetSnapshotAsync();
@@ -65,7 +66,9 @@ public class HorariosSaludService
         if (Convert.ToString(servicioDatos["CentroSaludId"]) != centroSaludId)
             throw new InvalidOperationException("El servicio no pertenece al centro de salud seleccionado.");
 
-        if (!Convert.ToBoolean(servicioDatos["EstaActivo"]))
+        var servicioActivo = servicioDatos.TryGetValue("EstaActivo", out var sActivo) && Convert.ToBoolean(sActivo);
+
+        if (!servicioActivo)
             throw new InvalidOperationException("El servicio de salud está inactivo.");
     }
 
@@ -83,6 +86,7 @@ public class HorariosSaludService
 
         var horario = new Dictionary<string, object>
         {
+            { "Id", documento.Id },
             { "CentroSaludId", datos.CentroSaludId },
             { "ServiciosMSaludId", datos.ServicioSaludId },
             { "DiaSemana", datos.DiaSemana },
@@ -131,7 +135,7 @@ public class HorariosSaludService
             .ToList();
     }
 
-    // Actualizar 
+    // Actualizar
     public async Task<bool> ActualizarHorario(string id, HorariosSaludDto datos)
     {
         var documento = _horarios.Document(id);
@@ -149,6 +153,7 @@ public class HorariosSaludService
 
         var horario = new Dictionary<string, object>
         {
+            { "Id", id },
             { "CentroSaludId", datos.CentroSaludId },
             { "ServiciosMSaludId", datos.ServicioSaludId },
             { "DiaSemana", datos.DiaSemana },
@@ -163,7 +168,7 @@ public class HorariosSaludService
         return true;
     }
 
-    // Eliminar 
+    // Eliminar
     public async Task<bool> EliminarHorario(string id)
     {
         var documento = _horarios.Document(id);
