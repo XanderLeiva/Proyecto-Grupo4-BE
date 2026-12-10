@@ -162,7 +162,7 @@ public class CitaController : ControllerBase
     
     //el personal puede marcar la inasistencia de un paciente a una cita
     [HttpPut("{id}/inasistencia")]
-    [Authorize(Roles = "personl de salud")]
+    [Authorize(Roles = "personal de salud")]
     public async Task<IActionResult> MarcarInasistencia(string id)
     {
         try
