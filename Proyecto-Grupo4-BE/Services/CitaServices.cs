@@ -2,7 +2,7 @@
 using Proyecto_Grupo4_BE.DTOs;
 using Proyecto_Grupo4_BE.Models;
 using Proyecto_Grupo4_BE.Services;
-
+using System.Globalization;
 
 namespace Proyecto_Grupo4_BE.Services;
 
@@ -75,7 +75,7 @@ public class CitaServices
             .GetSnapshotAsync();
 
         if (snapshot.Count == 0)
-            return null;
+            return await CrearCupoDesdeHorario(idCentro, servicio, fecha);
         
         return snapshot.Documents[0];
     }
@@ -96,6 +96,48 @@ public class CitaServices
 
         if (string.Compare(fecha, hoy, StringComparison.Ordinal) < 0)
             throw new Exception("La fecha no puede ser anterior a hoy");
+    }
+    
+    //devuelve el dia de la semana en español
+    private static string NombreDia(DateTime fecha)
+    {
+        string[] dias = { "domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado" };
+        return dias[(int)fecha.DayOfWeek];
+    }
+
+    //si no existe el cupo de esa fecha, se crea con la capacidad diaria del horario del centro
+    private async Task<DocumentSnapshot?> CrearCupoDesdeHorario(string idCentro, string servicio, string fecha)
+    {
+        if (!DateTime.TryParseExact(fecha, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var fechaCita))
+            throw new Exception("La fecha debe tener el formato yyyy-MM-dd");
+
+        var dia = NombreDia(fechaCita);
+
+        var horarios = await _firebaseService.GetCollection("HorariosSalud")
+            .WhereEqualTo("CentroSaludId", idCentro)
+            .WhereEqualTo("ServiciosMSaludId", servicio)
+            .WhereEqualTo("DiaSemana", dia)
+            .WhereEqualTo("EstaActivo", true)
+            .GetSnapshotAsync();
+
+        //el centro no atiende ese servicio ese dia
+        if (horarios.Count == 0)
+            return null;
+
+        var docCupo = _firebaseService.GetCollection("cupo")
+            .Document(idCentro + "_" + servicio + "_" + fecha);
+
+        await docCupo.SetAsync(new Dictionary<string, object>
+        {
+            { "IdCentro", idCentro },
+            { "Servicio", servicio },
+            { "Fecha", fecha },
+            { "Total", LeerNumero(horarios.Documents[0], "CapDiaria") },
+            { "Ocupados", 0 }
+        });
+
+        return await docCupo.GetSnapshotAsync();
     }
 
     private async Task ActualizarOcupados(DocumentSnapshot cupo, int nuevoValor)
