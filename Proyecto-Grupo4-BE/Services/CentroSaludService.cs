@@ -13,28 +13,29 @@ public class CentroSaludService
     public CentroSaludService(FirebaseService firebaseService)
     {
         _centros = firebaseService.GetCollection("CentrosSalud");
-        _servicios = firebaseService.GetCollection("ServiciosSalud");
+        _servicios = firebaseService.GetCollection("ServiciosMSalud");
         _personalAsignado = firebaseService.GetCollection("PersonalCentroSalud");
     }
 
-    // Registrar
+    // Registrar centro
     public async Task<string> CrearCentroSalud(CentroSaludDto.CrearCentroSalud datos)
     {
         var documento = _centros.Document();
+        var ahora = DateTime.UtcNow;
 
-        var centro = new CentroSalud
+        var datosCentro = new Dictionary<string, object>
         {
-            Id = documento.Id,
-            Nombre = datos.Nombre,
-            Direccion = datos.Direccion,
-            Municipio = datos.Municipio,
-            Departamento = datos.Departamento,
-            Telefono = datos.Telefono,
-            EstaActivo = true,
-            CreatedAt = DateTime.UtcNow
+            { "Id", documento.Id },
+            { "Nombre", datos.Nombre },
+            { "Direccion", datos.Direccion },
+            { "Municipio", datos.Municipio },
+            { "Departamento", datos.Departamento },
+            { "Telefono", datos.Telefono },
+            { "EstaActivo", true },
+            { "CreatedAt", Timestamp.FromDateTime(ahora) }
         };
 
-        await documento.SetAsync(centro);
+        await documento.SetAsync(datosCentro);
 
         return documento.Id;
     }
@@ -43,16 +44,14 @@ public class CentroSaludService
     public async Task<List<CentroSaludDto.CentroSaludRespuesta>> ObtenerCentrosSalud()
     {
         var resultado = await _centros.GetSnapshotAsync();
-
         var centros = new List<CentroSaludDto.CentroSaludRespuesta>();
 
         foreach (var documento in resultado.Documents)
         {
-            var centro = documento.ConvertTo<CentroSalud>();
-
+            var centro = MapearCentro(documento);
             centros.Add(new CentroSaludDto.CentroSaludRespuesta
             {
-                Id = documento.Id,
+                Id = centro.Id,
                 Nombre = centro.Nombre,
                 Direccion = centro.Direccion,
                 Municipio = centro.Municipio,
@@ -74,11 +73,11 @@ public class CentroSaludService
         if (!resultado.Exists)
             return null;
 
-        var centro = resultado.ConvertTo<CentroSalud>();
+        var centro = MapearCentro(resultado);
 
         return new CentroSaludDto.CentroSaludRespuesta
         {
-            Id = resultado.Id,
+            Id = centro.Id,
             Nombre = centro.Nombre,
             Direccion = centro.Direccion,
             Municipio = centro.Municipio,
@@ -88,7 +87,7 @@ public class CentroSaludService
         };
     }
 
-    // Actualizar
+    // Actualizar centro conservando CreatedAt
     public async Task<bool> ActualizarCentroSalud(
         string id,
         CentroSaludDto.ActualizarCentroSalud datos)
@@ -99,26 +98,29 @@ public class CentroSaludService
         if (!resultado.Exists)
             return false;
 
-        var centroExistente = resultado.ConvertTo<CentroSalud>();
+        var dictActual = resultado.ToDictionary();
+        object createdAtValor = dictActual.TryGetValue("CreatedAt", out var existente) && existente != null
+            ? existente
+            : Timestamp.FromDateTime(DateTime.UtcNow);
 
-        var centro = new CentroSalud
+        var datosActualizados = new Dictionary<string, object>
         {
-            Id = id,
-            Nombre = datos.Nombre,
-            Direccion = datos.Direccion,
-            Municipio = datos.Municipio,
-            Departamento = datos.Departamento,
-            Telefono = datos.Telefono,
-            EstaActivo = datos.EstaActivo,
-            CreatedAt = centroExistente?.CreatedAt ?? DateTime.UtcNow
+            { "Id", id },
+            { "Nombre", datos.Nombre },
+            { "Direccion", datos.Direccion },
+            { "Municipio", datos.Municipio },
+            { "Departamento", datos.Departamento },
+            { "Telefono", datos.Telefono },
+            { "EstaActivo", datos.EstaActivo },
+            { "CreatedAt", createdAtValor }
         };
 
-        await documento.SetAsync(centro);
+        await documento.SetAsync(datosActualizados);
 
         return true;
     }
 
-    // Desactivar
+    // Desactivar centro
     public async Task<bool> DesactivarCentroSalud(string id)
     {
         var documento = _centros.Document(id);
@@ -132,7 +134,7 @@ public class CentroSaludService
         return true;
     }
 
-    // Reactivar
+    // Reactivar centro
     public async Task<bool> ReactivarCentroSalud(string id)
     {
         var documento = _centros.Document(id);
@@ -146,7 +148,7 @@ public class CentroSaludService
         return true;
     }
 
-    // Eliminar
+    // Eliminar centro
     public async Task<bool> EliminarCentroSalud(string id)
     {
         var documento = _centros.Document(id);
@@ -155,7 +157,6 @@ public class CentroSaludService
         if (!resultado.Exists)
             return false;
 
-        // Verificar si el centro tiene servicios asociados
         var serviciosAsociados = await _servicios
             .WhereEqualTo("CentroSaludId", id)
             .GetSnapshotAsync();
@@ -170,9 +171,8 @@ public class CentroSaludService
         return true;
     }
 
-    // SERVICIOS MEDICOS
+    // SERVICIOS MEDICOS (Colección: ServiciosMSalud)
 
-    // Registrar
     public async Task<string> CrearServicioSalud(ServiciosMSalud datos)
     {
         var centro = await _centros
@@ -184,34 +184,31 @@ public class CentroSaludService
 
         var documento = _servicios.Document();
 
-        var servicio = new ServiciosMSalud
+        var datosServicio = new Dictionary<string, object>
         {
-            Id = documento.Id,
-            CentroSaludId = datos.CentroSaludId,
-            Nombre = datos.Nombre,
-            Descripcion = datos.Descripcion,
-            EstaActivo = true
+            { "Id", documento.Id },
+            { "CentroSaludId", datos.CentroSaludId },
+            { "Nombre", datos.Nombre },
+            { "Descripcion", datos.Descripcion },
+            { "EstaActivo", true }
         };
 
-        await documento.SetAsync(servicio);
+        await documento.SetAsync(datosServicio);
 
         return documento.Id;
     }
 
-    // Consultar todos los servicios médicos
     public async Task<List<ServiciosMSaludDto>> ObtenerServiciosSalud()
     {
         var resultado = await _servicios.GetSnapshotAsync();
-
         var servicios = new List<ServiciosMSaludDto>();
 
         foreach (var documento in resultado.Documents)
         {
-            var servicio = documento.ConvertTo<ServiciosMSalud>();
-
+            var servicio = MapearServicio(documento);
             servicios.Add(new ServiciosMSaludDto
             {
-                Id = documento.Id,
+                Id = servicio.Id,
                 CentroSaludId = servicio.CentroSaludId,
                 Nombre = servicio.Nombre,
                 Descripcion = servicio.Descripcion,
@@ -222,9 +219,7 @@ public class CentroSaludService
         return servicios;
     }
 
-    // Consultar servicios de un centro específico
-    public async Task<List<ServiciosMSaludDto>> ObtenerServiciosPorCentro(
-        string centroSaludId)
+    public async Task<List<ServiciosMSaludDto>> ObtenerServiciosPorCentro(string centroSaludId)
     {
         var resultado = await _servicios
             .WhereEqualTo("CentroSaludId", centroSaludId)
@@ -234,11 +229,10 @@ public class CentroSaludService
 
         foreach (var documento in resultado.Documents)
         {
-            var servicio = documento.ConvertTo<ServiciosMSalud>();
-
+            var servicio = MapearServicio(documento);
             servicios.Add(new ServiciosMSaludDto
             {
-                Id = documento.Id,
+                Id = servicio.Id,
                 CentroSaludId = servicio.CentroSaludId,
                 Nombre = servicio.Nombre,
                 Descripcion = servicio.Descripcion,
@@ -249,10 +243,7 @@ public class CentroSaludService
         return servicios;
     }
 
-    // Actualizar
-    public async Task<bool> ActualizarServicioSalud(
-        string id,
-        ServiciosMSaludDto datos)
+    public async Task<bool> ActualizarServicioSalud(string id, ServiciosMSaludDto datos)
     {
         var documento = _servicios.Document(id);
         var resultado = await documento.GetSnapshotAsync();
@@ -267,21 +258,20 @@ public class CentroSaludService
         if (!centro.Exists)
             throw new ArgumentException("El centro de salud no existe.");
 
-        var servicio = new ServiciosMSalud
+        var datosServicio = new Dictionary<string, object>
         {
-            Id = id,
-            CentroSaludId = datos.CentroSaludId,
-            Nombre = datos.Nombre,
-            Descripcion = datos.Descripcion,
-            EstaActivo = datos.EstaActivo
+            { "Id", id },
+            { "CentroSaludId", datos.CentroSaludId },
+            { "Nombre", datos.Nombre },
+            { "Descripcion", datos.Descripcion },
+            { "EstaActivo", datos.EstaActivo }
         };
 
-        await documento.SetAsync(servicio);
+        await documento.SetAsync(datosServicio);
 
         return true;
     }
 
-    // Eliminar
     public async Task<bool> EliminarServicioSalud(string id)
     {
         var documento = _servicios.Document(id);
@@ -297,7 +287,6 @@ public class CentroSaludService
 
     // PERSONAL DE SALUD ASOCIADO A CENTROS
 
-    // Asignar personal a un centro
     public async Task<string> AsignarPersonalACentro(AsignarPersonalCentroDto datos)
     {
         var centro = await _centros
@@ -309,21 +298,20 @@ public class CentroSaludService
 
         var documento = _personalAsignado.Document();
 
-        var asignacion = new AsignacionPersonalSalud
+        var datosAsignacion = new Dictionary<string, object>
         {
-            Id = documento.Id,
-            CentroSaludId = datos.CentroSaludId,
-            PersonalSaludId = datos.PersonalSaludId,
-            RolEnCentro = datos.RolEnCentro,
-            EstaActivo = datos.EstaActivo
+            { "Id", documento.Id },
+            { "CentroSaludId", datos.CentroSaludId },
+            { "PersonalSaludId", datos.PersonalSaludId },
+            { "RolEnCentro", datos.RolEnCentro },
+            { "EstaActivo", datos.EstaActivo }
         };
 
-        await documento.SetAsync(asignacion);
+        await documento.SetAsync(datosAsignacion);
 
         return documento.Id;
     }
 
-    // Consultar personal activo asignado a un centro
     public async Task<List<AsignacionPersonalSalud>> ObtenerPersonalPorCentro(string centroSaludId)
     {
         var resultado = await _personalAsignado
@@ -332,11 +320,10 @@ public class CentroSaludService
             .GetSnapshotAsync();
 
         return resultado.Documents
-            .Select(d => d.ConvertTo<AsignacionPersonalSalud>())
+            .Select(MapearAsignacion)
             .ToList();
     }
 
-    // Desvincular/desactivar asignación de personal
     public async Task<bool> RemoverPersonalDeCentro(string asignacionId)
     {
         var documento = _personalAsignado.Document(asignacionId);
@@ -348,5 +335,61 @@ public class CentroSaludService
         await documento.UpdateAsync("EstaActivo", false);
 
         return true;
+    }
+
+    // HELPERS DE MAPEO
+
+    private static CentroSalud MapearCentro(DocumentSnapshot doc)
+    {
+        var d = doc.ToDictionary();
+        DateTime createdAt = DateTime.UtcNow;
+
+        if (d.TryGetValue("CreatedAt", out var rawCreated))
+        {
+            if (rawCreated is Timestamp ts)
+                createdAt = ts.ToDateTime();
+            else if (rawCreated is DateTime dt)
+                createdAt = dt;
+        }
+
+        return new CentroSalud
+        {
+            Id = d.TryGetValue("Id", out var idVal) && idVal != null ? Convert.ToString(idVal) ?? doc.Id : doc.Id,
+            Nombre = d.TryGetValue("Nombre", out var nom) ? Convert.ToString(nom) ?? string.Empty : string.Empty,
+            Direccion = d.TryGetValue("Direccion", out var dir) ? Convert.ToString(dir) ?? string.Empty : string.Empty,
+            Municipio = d.TryGetValue("Municipio", out var mun) ? Convert.ToString(mun) ?? string.Empty : string.Empty,
+            Departamento = d.TryGetValue("Departamento", out var dep) ? Convert.ToString(dep) ?? string.Empty : string.Empty,
+            Telefono = d.TryGetValue("Telefono", out var tel) ? Convert.ToString(tel) ?? string.Empty : string.Empty,
+            EstaActivo = d.TryGetValue("EstaActivo", out var act) && act != null && Convert.ToBoolean(act),
+            CreatedAt = createdAt
+        };
+    }
+
+    private static ServiciosMSalud MapearServicio(DocumentSnapshot doc)
+    {
+        var d = doc.ToDictionary();
+
+        return new ServiciosMSalud
+        {
+            Id = d.TryGetValue("Id", out var idVal) && idVal != null ? Convert.ToString(idVal) ?? doc.Id : doc.Id,
+            CentroSaludId = d.TryGetValue("CentroSaludId", out var cId) ? Convert.ToString(cId) ?? string.Empty : string.Empty,
+            Nombre = d.TryGetValue("Nombre", out var nom) ? Convert.ToString(nom) ?? string.Empty : string.Empty,
+            Descripcion = d.TryGetValue("Descripcion", out var desc) ? Convert.ToString(desc) ?? string.Empty : string.Empty,
+            EstaActivo = d.TryGetValue("EstaActivo", out var act) && act != null && Convert.ToBoolean(act)
+        };
+    }
+
+    private static AsignacionPersonalSalud MapearAsignacion(DocumentSnapshot doc)
+    {
+        var d = doc.ToDictionary();
+
+        return new AsignacionPersonalSalud
+        {
+            Id = d.TryGetValue("Id", out var idVal) && idVal != null ? Convert.ToString(idVal) ?? doc.Id : doc.Id,
+            CentroSaludId = d.TryGetValue("CentroSaludId", out var cId) ? Convert.ToString(cId) ?? string.Empty : string.Empty,
+            PersonalSaludId = d.TryGetValue("PersonalSaludId", out var pId) ? Convert.ToString(pId) ?? string.Empty : string.Empty,
+            RolEnCentro = d.TryGetValue("RolEnCentro", out var rol) ? Convert.ToString(rol) ?? string.Empty : string.Empty,
+            EstaActivo = d.TryGetValue("EstaActivo", out var act) && act != null && Convert.ToBoolean(act)
+        };
     }
 }
