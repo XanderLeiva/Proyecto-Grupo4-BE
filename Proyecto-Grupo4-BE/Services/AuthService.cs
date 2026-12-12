@@ -124,7 +124,8 @@ public class AuthService
             new Claim(ClaimTypes.NameIdentifier, user.Id),
             new Claim(ClaimTypes.Name, user.FullName),
             new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Role, user.Role)
+            new Claim(ClaimTypes.Role, user.Role),
+            new Claim("idCentro", user.IdCentro ?? string.Empty)
         };
 
         var key = new SymmetricSecurityKey(
@@ -166,6 +167,7 @@ public class AuthService
             Role = data.TryGetValue("Role", out var role) && !string.IsNullOrWhiteSpace(role?.ToString())
                 ? role!.ToString()!
                 : RolesSistema.Paciente,
+            IdCentro = data.TryGetValue("IdCentro", out var centro) ? centro?.ToString() ?? "" : "",
             IsActive = data.TryGetValue("IsActive", out var active) && active is bool b ? b : true,
             CreatedAt = data.TryGetValue("CreatedAt", out var created) && created is Timestamp ts
                 ? ts.ToDateTime()
