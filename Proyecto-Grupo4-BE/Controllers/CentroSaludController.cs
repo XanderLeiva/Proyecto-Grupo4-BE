@@ -108,4 +108,128 @@ public class CentroSaludController : ControllerBase
             return BadRequest(new { mensaje = ex.Message });
         }
     }
+
+    // SERVICIOS MEDICOS
+
+    [HttpPost("servicios")]
+    [Authorize(Roles = RolesSistema.Administrador)]
+    public async Task<IActionResult> CrearServicioSalud([FromBody] ServiciosMSaludDto datos)
+    {
+        try
+        {
+            var servicio = new ServiciosMSalud
+            {
+                CentroSaludId = datos.CentroSaludId,
+                Nombre = datos.Nombre,
+                Descripcion = datos.Descripcion,
+                EstaActivo = datos.EstaActivo
+            };
+
+            var id = await _centroSaludService.CrearServicioSalud(servicio);
+
+            return StatusCode(201, new
+            {
+                mensaje = "Servicio de salud creado correctamente.",
+                id
+            });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
+        }
+    }
+
+    [HttpGet("servicios")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ObtenerServiciosSalud()
+    {
+        var servicios = await _centroSaludService.ObtenerServiciosSalud();
+
+        return Ok(servicios);
+    }
+
+    [HttpGet("{centroSaludId}/servicios")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ObtenerServiciosPorCentro(string centroSaludId)
+    {
+        var servicios = await _centroSaludService.ObtenerServiciosPorCentro(centroSaludId);
+
+        return Ok(servicios);
+    }
+
+    [HttpPut("servicios/{id}")]
+    [Authorize(Roles = RolesSistema.Administrador)]
+    public async Task<IActionResult> ActualizarServicioSalud(
+        string id,
+        [FromBody] ServiciosMSaludDto datos)
+    {
+        try
+        {
+            var actualizado = await _centroSaludService.ActualizarServicioSalud(id, datos);
+
+            if (!actualizado)
+                return NotFound(new { mensaje = "No se encontró el servicio de salud." });
+
+            return Ok(new { mensaje = "Servicio de salud actualizado correctamente." });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
+        }
+    }
+
+    [HttpDelete("servicios/{id}")]
+    [Authorize(Roles = RolesSistema.Administrador)]
+    public async Task<IActionResult> EliminarServicioSalud(string id)
+    {
+        var eliminado = await _centroSaludService.EliminarServicioSalud(id);
+
+        if (!eliminado)
+            return NotFound(new { mensaje = "No se encontró el servicio de salud." });
+
+        return Ok(new { mensaje = "Servicio de salud eliminado correctamente." });
+    }
+
+    // PERSONAL DE SALUD ASOCIADO A CENTROS
+
+    [HttpPost("personal")]
+    [Authorize(Roles = RolesSistema.Administrador)]
+    public async Task<IActionResult> AsignarPersonalACentro([FromBody] AsignarPersonalCentroDto datos)
+    {
+        try
+        {
+            var id = await _centroSaludService.AsignarPersonalACentro(datos);
+
+            return StatusCode(201, new
+            {
+                mensaje = "Personal de salud asignado al centro correctamente.",
+                id
+            });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
+        }
+    }
+
+    [HttpGet("{centroSaludId}/personal")]
+    [Authorize(Roles = $"{RolesSistema.Administrador},{RolesSistema.PersonalSalud}")]
+    public async Task<IActionResult> ObtenerPersonalPorCentro(string centroSaludId)
+    {
+        var personal = await _centroSaludService.ObtenerPersonalPorCentro(centroSaludId);
+
+        return Ok(personal);
+    }
+
+    [HttpDelete("personal/{asignacionId}")]
+    [Authorize(Roles = RolesSistema.Administrador)]
+    public async Task<IActionResult> RemoverPersonalDeCentro(string asignacionId)
+    {
+        var removido = await _centroSaludService.RemoverPersonalDeCentro(asignacionId);
+
+        if (!removido)
+            return NotFound(new { mensaje = "No se encontró la asignación de personal." });
+
+        return Ok(new { mensaje = "Personal desvinculado del centro correctamente." });
+    }
 }
