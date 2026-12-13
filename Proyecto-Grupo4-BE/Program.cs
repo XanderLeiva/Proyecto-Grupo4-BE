@@ -18,6 +18,9 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CentroSaludService>();
 builder.Services.AddScoped<HorariosSaludService>();
 builder.Services.AddScoped<CitaServices>();
+builder.Services.AddScoped<MedicamentoService>();
+builder.Services.AddScoped<InventarioService>();
+builder.Services.AddScoped<RecetaService>();
 
 // Validar el token JWT
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
