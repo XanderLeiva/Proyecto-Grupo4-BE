@@ -9,11 +9,25 @@ public class HorariosSaludService
     private readonly CollectionReference _centros;
     private readonly CollectionReference _servicios;
 
+    private static readonly string[] DiasValidos =
+    {
+        "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"
+    };
+
     public HorariosSaludService(FirebaseService firebaseService)
     {
         _horarios = firebaseService.GetCollection("HorariosSalud");
         _centros = firebaseService.GetCollection("CentrosSalud");
         _servicios = firebaseService.GetCollection("ServiciosMSalud");
+    }
+
+    private static string NormalizarDiaSemana(string diaSemana)
+    {
+        var dia = (diaSemana ?? string.Empty).Trim().ToLower();
+        if (!DiasValidos.Contains(dia))
+            throw new ArgumentException("El día debe ser: lunes, martes, miércoles, jueves, viernes, sábado o domingo.");
+
+        return dia;
     }
 
     // Validar formato y orden de las horas
@@ -51,8 +65,9 @@ public class HorariosSaludService
             throw new InvalidOperationException("El centro de salud no existe.");
 
         var centroDatos = centroDoc.ToDictionary();
+        var centroActivo = centroDatos.TryGetValue("EstaActivo", out var cActivo) && Convert.ToBoolean(cActivo);
 
-        if (!Convert.ToBoolean(centroDatos["EstaActivo"]))
+        if (!centroActivo)
             throw new InvalidOperationException("El centro de salud está inactivo.");
 
         var servicioDoc = await _servicios.Document(servicioSaludId).GetSnapshotAsync();
@@ -65,13 +80,16 @@ public class HorariosSaludService
         if (Convert.ToString(servicioDatos["CentroSaludId"]) != centroSaludId)
             throw new InvalidOperationException("El servicio no pertenece al centro de salud seleccionado.");
 
-        if (!Convert.ToBoolean(servicioDatos["EstaActivo"]))
+        var servicioActivo = servicioDatos.TryGetValue("EstaActivo", out var sActivo) && Convert.ToBoolean(sActivo);
+
+        if (!servicioActivo)
             throw new InvalidOperationException("El servicio de salud está inactivo.");
     }
 
     // Crear horario
     public async Task<string> CrearHorario(HorariosSaludDto datos)
     {
+        var dia = NormalizarDiaSemana(datos.DiaSemana);
         ValidarHoras(datos.HoraInicio, datos.HoraFin);
 
         if (datos.CapacidadDiaria < 1 || datos.CapacidadDiaria > 500)
@@ -83,9 +101,10 @@ public class HorariosSaludService
 
         var horario = new Dictionary<string, object>
         {
+            { "Id", documento.Id },
             { "CentroSaludId", datos.CentroSaludId },
             { "ServiciosMSaludId", datos.ServicioSaludId },
-            { "DiaSemana", datos.DiaSemana },
+            { "DiaSemana", dia },
             { "HoraInicio", datos.HoraInicio },
             { "HoraFin", datos.HoraFin },
             { "CapDiaria", datos.CapacidadDiaria },
@@ -131,7 +150,7 @@ public class HorariosSaludService
             .ToList();
     }
 
-    // Actualizar 
+    // Actualizar horario
     public async Task<bool> ActualizarHorario(string id, HorariosSaludDto datos)
     {
         var documento = _horarios.Document(id);
@@ -140,6 +159,7 @@ public class HorariosSaludService
         if (!resultado.Exists)
             return false;
 
+        var dia = NormalizarDiaSemana(datos.DiaSemana);
         ValidarHoras(datos.HoraInicio, datos.HoraFin);
 
         if (datos.CapacidadDiaria < 1 || datos.CapacidadDiaria > 500)
@@ -149,9 +169,10 @@ public class HorariosSaludService
 
         var horario = new Dictionary<string, object>
         {
+            { "Id", id },
             { "CentroSaludId", datos.CentroSaludId },
             { "ServiciosMSaludId", datos.ServicioSaludId },
-            { "DiaSemana", datos.DiaSemana },
+            { "DiaSemana", dia },
             { "HoraInicio", datos.HoraInicio },
             { "HoraFin", datos.HoraFin },
             { "CapDiaria", datos.CapacidadDiaria },
@@ -163,7 +184,7 @@ public class HorariosSaludService
         return true;
     }
 
-    // Eliminar 
+    // Eliminar horario
     public async Task<bool> EliminarHorario(string id)
     {
         var documento = _horarios.Document(id);
