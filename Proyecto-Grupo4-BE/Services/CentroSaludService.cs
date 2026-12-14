@@ -9,12 +9,14 @@ public class CentroSaludService
     private readonly CollectionReference _centros;
     private readonly CollectionReference _servicios;
     private readonly CollectionReference _personalAsignado;
+    private readonly CollectionReference _usuarios;
 
     public CentroSaludService(FirebaseService firebaseService)
     {
         _centros = firebaseService.GetCollection("CentrosSalud");
         _servicios = firebaseService.GetCollection("ServiciosMSalud");
         _personalAsignado = firebaseService.GetCollection("PersonalCentroSalud");
+        _usuarios = firebaseService.GetCollection("user");
     }
 
     // Registrar centro
@@ -296,6 +298,12 @@ public class CentroSaludService
         if (!centro.Exists)
             throw new ArgumentException("El centro de salud no existe.");
 
+        var usuarioRef = _usuarios.Document(datos.PersonalSaludId);
+        var usuario = await usuarioRef.GetSnapshotAsync();
+
+        if (!usuario.Exists)
+            throw new ArgumentException("El usuario no existe.");
+
         var documento = _personalAsignado.Document();
 
         var datosAsignacion = new Dictionary<string, object>
@@ -308,6 +316,10 @@ public class CentroSaludService
         };
 
         await documento.SetAsync(datosAsignacion);
+
+        // el token del usuario toma el centro de este campo (claim "idCentro")
+        if (datos.EstaActivo)
+            await usuarioRef.UpdateAsync("IdCentro", datos.CentroSaludId);
 
         return documento.Id;
     }
@@ -333,6 +345,20 @@ public class CentroSaludService
             return false;
 
         await documento.UpdateAsync("EstaActivo", false);
+
+        // si el usuario seguia ligado a este centro, se limpia su IdCentro
+        var d = resultado.ToDictionary();
+        var personalId = d.TryGetValue("PersonalSaludId", out var p) ? Convert.ToString(p) ?? string.Empty : string.Empty;
+        var centroId = d.TryGetValue("CentroSaludId", out var c) ? Convert.ToString(c) ?? string.Empty : string.Empty;
+
+        if (personalId != string.Empty)
+        {
+            var usuarioRef = _usuarios.Document(personalId);
+            var usuario = await usuarioRef.GetSnapshotAsync();
+
+            if (usuario.Exists && usuario.TryGetValue<string>("IdCentro", out var actual) && actual == centroId)
+                await usuarioRef.UpdateAsync("IdCentro", string.Empty);
+        }
 
         return true;
     }
