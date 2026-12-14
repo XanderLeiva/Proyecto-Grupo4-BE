@@ -56,6 +56,67 @@ public class AuthService
 
         return user;
     }
+    
+        public async Task<User> CreateUserAsync(CreateUserDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.FullName) ||
+            string.IsNullOrWhiteSpace(dto.Email) ||
+            string.IsNullOrWhiteSpace(dto.Password))
+            throw new Exception("Nombre, correo y contraseña son obligatorios");
+
+        var rolNormalizado = (dto.Role ?? string.Empty).Trim().ToLowerInvariant();
+        if (!RolesSistema.Todos.Contains(rolNormalizado))
+            throw new Exception("Rol no valido. Use: administrador, personal de salud o paciente");
+
+        var emailNormalizado = dto.Email.Trim().ToLowerInvariant();
+        var collection = _firebaseService.GetCollection("user");
+
+        var existing = await collection
+            .WhereEqualTo("Email", emailNormalizado)
+            .GetSnapshotAsync();
+
+        if (existing.Count > 0)
+            throw new Exception("Ya existe un usuario con ese correo");
+
+        // el centro solo aplica al personal de salud y debe existir
+        var idCentro = string.Empty;
+        if (rolNormalizado == RolesSistema.PersonalSalud && !string.IsNullOrWhiteSpace(dto.IdCentro))
+        {
+            idCentro = dto.IdCentro.Trim();
+            var centro = await _firebaseService.GetCollection("CentrosSalud")
+                .Document(idCentro)
+                .GetSnapshotAsync();
+
+            if (!centro.Exists)
+                throw new Exception("El centro de salud no existe");
+        }
+
+        var user = new User
+        {
+            Id = Guid.NewGuid().ToString(),
+            FullName = dto.FullName.Trim(),
+            Email = emailNormalizado,
+            PasswordHash = HashPassword(dto.Password),
+            Role = rolNormalizado,
+            IdCentro = idCentro,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await collection.Document(user.Id).SetAsync(new Dictionary<string, object>
+        {
+            { "Id", user.Id },
+            { "FullName", user.FullName },
+            { "Email", user.Email },
+            { "PasswordHash", user.PasswordHash },
+            { "Role", user.Role },
+            { "IdCentro", user.IdCentro },
+            { "IsActive", user.IsActive },
+            { "CreatedAt", user.CreatedAt }
+        });
+
+        return user;
+    }
 
     public async Task<string> Login(LoginDto dto)
     {

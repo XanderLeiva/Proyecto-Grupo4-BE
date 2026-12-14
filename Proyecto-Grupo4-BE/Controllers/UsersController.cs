@@ -53,6 +53,21 @@ public class UsersController : ControllerBase
             user.CreatedAt
         });
     }
+    
+    // POST /api/Users
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateUserDto dto)
+    {
+        try
+        {
+            var user = await _authService.CreateUserAsync(dto);
+            return StatusCode(201, new { user.Id, user.FullName, user.Email, user.Role, user.IsActive });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 
     // PUT /api/Users/{id}/role
     [HttpPut("{id}/role")]
